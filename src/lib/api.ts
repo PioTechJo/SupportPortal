@@ -764,7 +764,7 @@ export const api = {
   async getTenants(): Promise<Tenant[]> {
     return safeExecute<Tenant[]>(
       async () => {
-        const { data, error } = await supabaseAnon.from('customers').select('*');
+        const { data, error } = await supabase.from('customers').select('*');
         if (error) throw error;
         if (!data || data.length === 0) {
           if (ENABLE_FALLBACKS) {
@@ -798,7 +798,7 @@ export const api = {
         const from = (page - 1) * limit;
         const to = from + limit - 1;
 
-        let query = supabaseAnon
+        let query = supabase
           .from('customers')
           .select('*', { count: 'exact' });
 
