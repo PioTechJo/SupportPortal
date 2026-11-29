@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { requireCaller, hasValidCronSecret, ADMIN_ROLES, HttpError, errorResponse } from "../_shared/auth.ts";
 
 // Setup CORS headers for browser or external compatibility if needed
 const corsHeaders = {
@@ -23,6 +24,8 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Scheduled run (pg_cron) uses a shared secret; manual runs need an admin login.
+    if (!(await hasValidCronSecret(req))) await requireCaller(req, ADMIN_ROLES);
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
@@ -132,6 +135,7 @@ Deno.serve(async (req) => {
     )
 
   } catch (err: any) {
+    if (err instanceof HttpError) return errorResponse(err, corsHeaders);
     console.error('Fatal runtime failure within daily-ticket-update function:', err)
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,

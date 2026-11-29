@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { sendEmail } from "../_shared/graph-mail.ts";
+import { requireCaller, hasValidCronSecret, ADMIN_ROLES, HttpError, errorResponse } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,9 +18,10 @@ serve(async (req) => {
   }
 
   try {
-    const { userId, email } = await req.json();
-    if (!userId || !email) {
-      throw new Error("Missing required parameters: userId, email");
+    await requireCaller(req, ADMIN_ROLES);
+    const { userId } = await req.json();
+    if (!userId) {
+      throw new Error("Missing required parameter: userId");
     }
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -31,6 +33,14 @@ serve(async (req) => {
     const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+
+    // The new password is only ever sent to the account's OWN address, taken
+    // from the auth record — never from the request body.
+    const { data: targetUser, error: targetErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const email = targetUser?.user?.email;
+    if (targetErr || !email) {
+      throw new Error("User not found.");
+    }
 
     // 1. Generate a fresh secure password and actually set it on the account
     // (not just display one — this is the same real update the "invite user"
@@ -108,6 +118,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: any) {
+    if (err instanceof HttpError) return errorResponse(err, corsHeaders);
     console.error("Password reset error:", err);
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,

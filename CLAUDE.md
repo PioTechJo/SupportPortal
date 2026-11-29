@@ -26,6 +26,19 @@ through Microsoft Graph.
   is old scratch/debug output, not source of truth. `.claude/settings.local.json` contains secrets — never
   copy or print them.
 
+## Security rules (banks use this system — do not weaken)
+- **The anon key is public** (it ships in the frontend). Anything reachable with it must be safe for a stranger.
+- **Edge functions must authenticate the caller in code.** `verify_jwt = true` is NOT enough: the anon key is a valid
+  JWT. Use `requireCaller(req, ROLES)` from `supabase/functions/_shared/auth.ts` (resolves the real user + role).
+  Never trust a user id / email / role sent in the request body. Scheduled functions (pg_cron) use the
+  `x-cron-secret` header (`hasValidCronSecret`); the secret lives only in `private.app_secrets`.
+- **DB functions:** anon has no EXECUTE on anything. New functions are not callable by anon by default (default
+  privileges revoked). A function that must be server-only is granted to `service_role` only. Never create a
+  SECURITY DEFINER function/view that returns data without checking `auth.uid()` / role inside.
+- `send-email` rate-limits non-admin callers and restricts recipients (internal domain, configured mailboxes, known
+  users; bank users only their own bank). Keep new mail features behind the same checks.
+- Never put API keys in `.claude/settings.local.json` rules or in `curl` commands; use environment variables.
+
 ## Conventions
 - Every user-facing string needs a key in BOTH `src/i18n/locales/en.json` and `ar.json`.
 - Dates shown to users are in the user's local time; business logic that depends on the weekday uses

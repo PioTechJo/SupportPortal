@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.8"
+import { requireCaller, hasValidCronSecret, ADMIN_ROLES, HttpError, errorResponse } from "../_shared/auth.ts";
 
 // Setup CORS headers
 const corsHeaders = {
@@ -22,6 +23,7 @@ Deno.serve(async (req) => {
 
   let body: any = null;
   try {
+    await requireCaller(req, ADMIN_ROLES);
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
@@ -135,6 +137,7 @@ Deno.serve(async (req) => {
     )
 
   } catch (error: any) {
+    if (error instanceof HttpError) return errorResponse(error, corsHeaders);
     console.error("Edge Function Caught Exception:", error)
     return new Response(
       JSON.stringify({

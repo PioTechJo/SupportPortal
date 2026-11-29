@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { requireCaller, hasValidCronSecret, ADMIN_ROLES, HttpError, errorResponse } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,14 +13,11 @@ serve(async (req) => {
   }
 
   try {
-    const { question, user_id } = await req.json();
+    const caller = await requireCaller(req, ADMIN_ROLES);
+    const { question } = await req.json();
     if (!question) throw new Error("Question is required");
-    if (!user_id) {
-      return new Response(JSON.stringify({ error: "User authentication required" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // Never trust a user id sent by the client: the admin is the verified caller.
+    const user_id = caller.id;
 
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -171,6 +169,7 @@ DO NOT show the SQL query. DO NOT mention the JSON format. Just give the answer.
     });
 
   } catch (err: any) {
+    if (err instanceof HttpError) return errorResponse(err, corsHeaders);
     console.error("Edge Function Error:", err);
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,

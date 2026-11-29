@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 import { sendEmail } from "../_shared/graph-mail.ts";
+import { requireCaller, hasValidCronSecret, ADMIN_ROLES, HttpError, errorResponse } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -55,6 +56,8 @@ serve(async (req) => {
   }
 
   try {
+    // Scheduled run (pg_cron) uses a shared secret; manual runs need an admin login.
+    if (!(await hasValidCronSecret(req))) await requireCaller(req, ADMIN_ROLES);
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
@@ -180,6 +183,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: any) {
+    if (err instanceof HttpError) return errorResponse(err, corsHeaders);
     console.error("Daily report error:", err);
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,

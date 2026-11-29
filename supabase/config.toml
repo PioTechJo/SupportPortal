@@ -10,6 +10,7 @@ entrypoint = "./functions/process-ticket/index.ts"
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/process-ticket/*.html" ]
 
+# Called by pg_cron (no user): protected in code by the x-cron-secret header, or an admin login.
 [functions.daily-ticket-update]
 enabled = true
 verify_jwt = false
@@ -17,7 +18,7 @@ entrypoint = "./functions/daily-ticket-update/index.ts"
 
 [functions.send-password-reset]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 entrypoint = "./functions/send-password-reset/index.ts"
 
 [functions.forgot-password]
@@ -25,6 +26,7 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/forgot-password/index.ts"
 
+# Called by pg_cron (no user): protected in code by the x-cron-secret header, or an admin login.
 [functions.daily-report]
 enabled = true
 verify_jwt = false
@@ -32,12 +34,12 @@ entrypoint = "./functions/daily-report/index.ts"
 
 [functions.bank-data-assistant]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 entrypoint = "./functions/bank-data-assistant/index.ts"
 
 [functions.chat-assistant]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 import_map = "./functions/chat-assistant/deno.json"
 # Uncomment to specify a custom file path to the entrypoint.
 # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
@@ -45,3 +47,31 @@ entrypoint = "./functions/chat-assistant/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/chat-assistant/*.html" ]
+
+[functions.get-users-admin]
+verify_jwt = true
+entrypoint = "./functions/get-users-admin/index.ts"
+
+[functions.invite-user]
+verify_jwt = true
+entrypoint = "./functions/invite-user/index.ts"
+
+[functions.create-organization]
+verify_jwt = true
+entrypoint = "./functions/create-organization/index.ts"
+
+[functions.update-organization-products]
+verify_jwt = true
+entrypoint = "./functions/update-organization-products/index.ts"
+
+[functions.admin-data-assistant]
+verify_jwt = true
+entrypoint = "./functions/admin-data-assistant/index.ts"
+
+[functions.send-email]
+verify_jwt = true
+entrypoint = "./functions/send-email/index.ts"
+
+[functions.send-report-email]
+verify_jwt = true
+entrypoint = "./functions/send-report-email/index.ts"
