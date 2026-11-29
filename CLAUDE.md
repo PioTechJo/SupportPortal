@@ -58,6 +58,13 @@ function (one message, multiple To/CC). Current routing:
 - Emails are sent in the background; a failed send only shows in Email Logs / console.
 - Bank-facing roles: only users with a BANK_* role count as "the bank" (an admin who created the ticket does not).
 
+## Hooks (`.claude/settings.json`, scripts in `.claude/hooks/`)
+- **protect-files** (PreToolUse Edit/Write): blocks `.env*`, `package-lock.json`, and migrations already
+  committed to git — add a NEW migration instead of editing one. Uncommitted migrations stay editable.
+- **i18n-parity** (PostToolUse): after editing `en.json`/`ar.json`, fails if the two files' keys differ.
+- **stop-typecheck** (Stop): runs `tsc --noEmit` when `src/**/*.ts(x)` changed; errors must be fixed before finishing.
+  It retries only once per stop (loop guard).
+
 ## Working with me
 - Reply in Arabic (Jordanian dialect), keeping technical terms in English.
 - Commit/push only when asked; stage specific files — leave `Features.docx`, the self-service `.docx`,
