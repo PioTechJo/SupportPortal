@@ -1111,18 +1111,21 @@ export const TicketDetail: React.FC = () => {
     if (!showAssignDropdown && engineers.length === 0) {
       setLoadingEngineers(true);
       try {
-        const { data: roleData, error: roleError } = await supabase
+        // All defined Pio-Tech staff (every non-bank role), same list for Support and Development tickets.
+        const { data: rolesData, error: roleError } = await supabase
           .from("roles")
-          .select("id")
-          .eq("role_code", "SUPPORT_ENGINEER")
-          .single();
+          .select("id, role_code");
 
         if (roleError) throw roleError;
+
+        const staffRoleIds = (rolesData || [])
+          .filter(r => !(r.role_code || "").toUpperCase().startsWith("BANK_"))
+          .map(r => r.id);
 
         const { data: usersData, error: usersError } = await supabase
           .from("users")
           .select("id, full_name, email")
-          .eq("role_id", roleData.id)
+          .in("role_id", staffRoleIds)
           .eq("is_active", true);
 
         if (usersError) throw usersError;
